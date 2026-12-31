@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Delete My Data | LibDekho</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-row">
+        <a href="./index.html" class="brand">
+          <img class="brand-logo" src="favicon.svg" alt="" width="34" height="34">
+          <span>LibDekho</span>
+        </a>
+        <nav class="nav-links" aria-label="Legal pages">
+          <a href="./privacy-policy.html">Privacy Policy</a>
+          <a href="./terms.html">Terms of Use</a>
+          <a href="./about.html">About</a>
+          <a href="./delete-data.html" class="active" aria-current="page">Delete My Data</a>
+        </nav>
+      </div>
+      <h1 class="hero-title">Delete My Data</h1>
+      <p class="hero-sub">LibDekho app for students (com.libdekho.app)</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <h2>On your phone</h2>
+      <p>
+        LibDekho has no student account. Saved libraries, recent searches, and the name and number in the Account tab are stored on your phone.
+        To remove them, open your phone's <strong>Settings &rarr; Apps &rarr; LibDekho &rarr; Storage</strong> and clear the data, or uninstall the app.
+      </p>
+      <div class="callout callout--amber">
+        <strong>Send the form below first if you also want your requests or reviews deleted.</strong>
+        After you clear the app, you can no longer see or cancel them on your phone.
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>On our server</h2>
+      <p>Enter the mobile number you used in the app. We may call it to check that the request is yours, and then we delete:</p>
+      <ul>
+        <li>visit, waitlist and seat-offers requests sent with this number;</li>
+        <li>your reviews, if you tell us the library and the name on the review (a review does not hold your number).</li>
+      </ul>
+      <p>
+        We may keep a small record where the law requires it or to show that your request was handled.
+        If you joined a library, please ask that library about the student records it keeps.
+      </p>
+
+      <form id="delForm">
+        <div class="field">
+          <label for="phone">Mobile number *</label>
+          <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="16" required>
+        </div>
+        <div class="field">
+          <label for="details">Review details or anything else (optional)</label>
+          <textarea id="details" name="details" rows="3" maxlength="280" placeholder="Library and name on your review"></textarea>
+        </div>
+        <button id="submitBtn" class="btn btn--danger" type="submit">Request Deletion</button>
+      </form>
+      <noscript><div class="callout callout--amber">This form needs JavaScript. Please open this page in your browser.</div></noscript>
+      <div id="statusBox" class="callout" role="status" hidden></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    &copy; 2026 LibDekho · <a href="./privacy-policy.html">Privacy</a> · <a href="./terms.html">Terms</a> · <a href="./delete-data.html">Delete My Data</a>
+  </footer>
+
+  <script>
+    (function () {
+      var form = document.getElementById('delForm');
+      var btn = document.getElementById('submitBtn');
+      var box = document.getElementById('statusBox');
+
+      function show(message, tone) {
+        box.hidden = false;
+        box.className = 'callout callout--' + tone;
+        box.textContent = message;
+      }
+
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var phone = document.getElementById('phone').value.replace(/\D/g, '').replace(/^(91|0)(?=\d{10}$)/, '');
+        if (!/^[6-9]\d{9}$/.test(phone)) {
+          show('Enter a valid 10-digit mobile number.', 'amber');
+          return;
+        }
+        btn.disabled = true;
+        btn.textContent = 'Sending...';
+
+        fetch('https://libdekho-admin.pages.dev/v1/public/account-deletion-request', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            phone: phone,
+            library_name: 'STUDENT APP data (not an owner account)',
+            reason: document.getElementById('details').value.trim()
+          })
+        })
+          .then(function (res) {
+            return res.json().catch(function () { return {}; }).then(function (data) {
+              if (res.ok) {
+                show('Request received. We will check it and delete your data.', 'green');
+                form.reset();
+              } else {
+                show(data.message || 'Could not send the request. Please try again later.', 'amber');
+              }
+            });
+          })
+          .catch(function () {
+            show('No connection. Check your internet and try again.', 'amber');
+          })
+          .finally(function () {
+            btn.disabled = false;
+            btn.textContent = 'Request Deletion';
+          });
+      });
+    })();
+  </script>
+</body>
+</html>
